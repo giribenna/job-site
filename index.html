@@ -25,6 +25,15 @@ main{padding:20px}a{color:var(--acc)}.mut{color:var(--mut)}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:min(640px,94vw);max-height:88vh}
 pre{white-space:pre-wrap;font:inherit;background:var(--bg);padding:10px;border-radius:8px}
 #msg{padding:0 20px;color:var(--warn)}
+.meta{display:block;font-size:12px;color:var(--mut);margin-top:6px}.pick,#print{display:none}
+.cv{background:#fff;color:#111;border:1px solid var(--line);border-radius:8px;padding:16px;font:12px/1.45 Arial,sans-serif;margin-top:8px}
+.cv h1,.cv .hl,.cv .c{text-align:center;margin:0}.cv h1{font-size:22px;color:#17324d}.cv .hl{font-weight:700;color:#1f5a93}.cv h3{font-size:13px;color:#1f5a93;margin:12px 0 4px}.cv p{margin:0 0 3px}.cv ul{margin:2px 0;padding-left:18px}
+@media(max-width:700px){header{padding:10px}h1{width:100%}#tabs{width:100%;display:flex;gap:6px;overflow-x:auto}main{padding:12px}
+.stats{grid-template-columns:1fr 1fr}.stats b{font-size:20px}.grid{grid-template-columns:1fr}#q{width:100%}
+.pick{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}.pick button{white-space:nowrap}
+.board{display:block}.col{display:none}.col.sel{display:block}.col h2{display:none}
+dialog{width:100vw;max-width:100vw;height:100%;max-height:100%;margin:0;border-radius:0}button,select,.file{min-height:40px}}
+@media print{@page{margin:14mm}body{background:#fff}body>*{display:none!important}#print{display:block!important}.cv{border:0;padding:0;font-size:9.5pt}}
 </style>
 </head>
 <body>
@@ -37,6 +46,7 @@ pre{white-space:pre-wrap;font:inherit;background:var(--bg);padding:10px;border-r
 <p id="msg"></p>
 <main id="main"></main>
 <dialog id="dlg"></dialog>
+<div id="print"></div>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
@@ -44,7 +54,7 @@ const link=(u,t)=>/^https?:\/\//i.test(u||'')?`<a href="${esc(u)}" target="_blan
 const STATUS=['To review','To apply','Applied','Interview','Offer','Closed'];
 const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
 let data={jobs:[{'S.No':1,Company:'Example Co',Position:'Senior Product Designer',Location:'Hyderabad','Match %':'82%','Match level':'Strong','My status':'To apply','JD summary':'Sample card. Connect GitHub or import your CSV files to see your own jobs.'}],outreach:[],skills:[]};
-let tab='Board',cfg=JSON.parse(localStorage.getItem('jobcfg')||sessionStorage.getItem('jobcfg')||'null'),sha=null,query='';
+let resume=null,col='To review',tab='Board',cfg=JSON.parse(localStorage.getItem('jobcfg')||sessionStorage.getItem('jobcfg')||'null'),sha=null,query='';
 
 function parseCSV(t){const rows=[[]];let v='',q=false;t=t.replace(/^\uFEFF/,'');
  for(let i=0;i<t.length;i++){const c=t[i];
@@ -54,43 +64,64 @@ function parseCSV(t){const rows=[[]];let v='',q=false;t=t.replace(/^\uFEFF/,'');
  rows.at(-1).push(v);const[h,...r]=rows;
  return r.filter(x=>x.some(Boolean)).map(x=>Object.fromEntries(h.map((k,i)=>[k,x[i]??''])))}
 
-async function gh(method,body){
- const r=await fetch(`https://api.github.com/repos/${cfg.repo}/contents/data/data.json`,{method,cache:'no-store',
+async function api(path,method='GET',body){
+ const r=await fetch(`https://api.github.com/repos/${cfg.repo}/${path}`,{method,cache:'no-store',
   headers:{Authorization:`Bearer ${cfg.token}`,Accept:'application/vnd.github+json'},body:body&&JSON.stringify(body)});
  if(!r.ok)throw Error(r.status==409?'The data changed on GitHub. Reload the page and repeat your change.':`GitHub returned ${r.status}. Check the repository name and token.`);
  return r.json()}
 const b64=s=>btoa(Array.from(new TextEncoder().encode(s),c=>String.fromCharCode(c)).join(''));
 const unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,'')),c=>c.charCodeAt(0)));
-async function load(){try{const f=await gh('GET');data=JSON.parse(unb64(f.content));sha=f.sha;say('')}catch(e){say(e.message)}render()}
+async function read(name){const f=await api('contents/data/'+name);const c=f.content||(await api('git/blobs/'+f.sha)).content;return[JSON.parse(unb64(c)),f.sha]}
+async function load(){try{[data,sha]=await read('data.json');say('')}catch(e){say(e.message)}
+ try{resume=(await read('resume.json'))[0]}catch(e){resume=null}render()}
 let queue=Promise.resolve();
 function save(){render();if(!cfg||!sha)return say('Not saved: connect GitHub to keep changes.');
- queue=queue.then(async()=>{try{const r=await gh('PUT',{message:'Update from website',content:b64(JSON.stringify(data,null,1)),sha});sha=r.content.sha;say('')}catch(e){say(e.message)}})}
+ queue=queue.then(async()=>{try{const r=await api('contents/data/data.json','PUT',{message:'Update from website',content:b64(JSON.stringify(data,null,1)),sha});sha=r.content.sha;say('')}catch(e){say(e.message)}})}
 const say=t=>$('#msg').textContent=t;
 
-const card=(j,i)=>`<button class="card job" data-i="${i}"><span class="pct ${esc(j['Match level'])}">${esc(j['Match %'])}</span><b>${esc(j.Company)}</b><br>${esc(j.Position)}<br><span class="mut">${esc(j.Location)}</span></button>`;
+const day=s=>{const d=new Date(s);return !s?'not shown':isNaN(d)?s:d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
+const card=(j,i)=>`<button class="card job" data-i="${i}"><span class="pct ${esc(j['Match level'])}">${esc(j['Match %'])}</span><b>${esc(j.Company)}</b><br>${esc(j.Position)}<br><span class="mut">${esc(j.Location)}</span><span class="meta">Posted: ${esc(day(j['Posted on']))}<br>Pay: ${esc(j['Pay shown']||'not shown')}<br>Source: ${esc(j.Source||'not shown')}</span></button>`;
+
+const TERMS=['design system','component','accessib','a/b','usab','research','wirefram','prototyp','user flow','information architecture','visual','enterprise','workflow','account','admin','operations','mobile','web','learning','ai\\b','agile','cross-functional','engineer','product manag','documentation','internal tool','retention','engagement','responsive','saas','platform'].map(t=>new RegExp('\\b'+t,'i'));
+function tailor(j){
+ const jd=['Position','JD summary','Points to learn','Keywords'].map(k=>j[k]||'').join(' '),want=TERMS.filter(r=>r.test(jd));
+ const score=t=>want.filter(r=>r.test(t)).length,rank=(l,f=x=>x)=>[...l].sort((a,b)=>score(f(b))-score(f(a)));
+ const R=resume,two=s=>{const[a,...b]=s.split(' | ');return`<p><b>${esc(a)}</b> | ${esc(b.join(' | '))}</p>`},ex=rank(Object.values(R.expertise));
+ return`<div class="cv"><h1>${esc(R.name)}</h1><p class="hl">${esc(R.title+' | '+ex.slice(0,2).join(' | '))}</p>${R.contact.map(c=>`<p class="c">${esc(c)}</p>`).join('')}
+ <h3>PROFESSIONAL SUMMARY</h3><p>${esc([R.summary,...rank(R.highlights).slice(0,2)].join(' '))}</p><h3>CORE EXPERTISE</h3><p>${ex.map(esc).join(' • ')}</p>
+ <h3>PROFESSIONAL EXPERIENCE</h3>${R.jobs.map(x=>`<p><b>${esc(x.head)} (${esc(x.dates)})</b></p>${x.sub?`<p><i>${esc(x.sub)}</i></p>`:''}<ul>${rank(Object.values(x.bullets)).map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`).join('')}
+ <h3>TOOLS</h3><p>${esc(R.tools)}</p><h3>EDUCATION</h3>${R.education.map(two).join('')}<h3>CERTIFICATIONS</h3>${rank(Object.values(R.certs)).map(two).join('')}
+ <h3>RECOGNITION</h3><p>${esc(R.recognition)}</p><h3>SELECTED PROJECTS</h3>${rank(Object.values(R.projects)).map(two).join('')}</div>`}
+function saveResume(j,html,kind){const name=`${resume.name} ${j.Company} ${j.Position}`.replace(/[^a-z0-9]+/gi,'_');
+ if(kind=='pdf'){$('#print').innerHTML=html;const old=document.title;document.title=name;$('#dlg').close();window.print();document.title=old;return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff<html><head><meta charset="utf-8"><style>body{font-family:Arial;font-size:9.5pt}h1,h3,p{margin:0 0 3pt}h1,.hl,.c{text-align:center}h3{color:#1f5a93;margin-top:8pt}</style></head><body>'+html+'</body></html>'],{type:'application/msword'}));
+ a.download=name+'.doc';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 const due=j=>j['Next follow-up']&&new Date(j['Next follow-up'])<=new Date(today());
 function render(){
  $('#tabs').innerHTML=['Board','Follow-ups','Outreach','Skills'].map(t=>`<button class="${t==tab?'on':''}" data-t="${t}">${t}</button>`).join(' ');
  const J=data.jobs,n=f=>J.filter(f).length;let h='';
  if(tab=='Board'){
   h=`<div class="stats">${[['Jobs',J.length],['Strong matches',n(j=>j['Match level']=='Strong')],['Applied',n(j=>j['Applied on'])],['Follow-ups due',n(due)]].map(([k,v])=>`<div class="card"><b>${v}</b>${k}</div>`).join('')}</div>
-  <p><input id="q" placeholder="Search company, role or place" value="${esc(query)}"></p><div class="board" id="board"></div>`;
+  <p><input id="q" placeholder="Search company, role or place" value="${esc(query)}"></p><div class="pick" id="pick"></div><div class="board" id="board"></div>`;
  }else if(tab=='Follow-ups'){h=`<div class="grid">${J.map((j,i)=>due(j)?card(j,i):'').join('')||'<p>No follow-ups due today.</p>'}</div>`}
  else if(tab=='Outreach'){h=`<div class="grid">${data.outreach.map(o=>`<div class="card"><b>${esc(o.Company)}</b><br>${esc(o.Position)}<br>${link(o['Find them on LinkedIn'],'Find the contact')}${['LinkedIn connection note','Email or longer message','Follow-up after 7 days'].map(k=>`<p class="mut">${k} <button data-copy="${esc(o[k])}">Copy</button></p><pre>${esc(o[k])}</pre>`).join('')}</div>`).join('')||'<p>Import Outreach.csv to see your messages.</p>'}</div>`}
  else{h=`<div class="grid">${data.skills.map(s=>`<div class="card"><b>${esc(s.Skill)}</b><p>${esc(s['Why it matters'])}</p><p class="mut">${esc(s['First step'])}</p>${link(s['Free resource'],'Free resource')}</div>`).join('')||'<p>Import Skills.csv to see skills to learn.</p>'}</div>`}
  $('#main').innerHTML=h;if(tab=='Board'){board();$('#q').oninput=e=>{query=e.target.value;board()}}}
-function board(){const m=j=>`${j.Company} ${j.Position} ${j.Location}`.toLowerCase().includes(query.toLowerCase());
+function board(){$('#pick').innerHTML=STATUS.map(s=>`<button class="${s==col?'on':''}" data-col="${s}">${s} (${data.jobs.filter(j=>(j['My status']||'To review')==s).length})</button>`).join('');
+ const m=j=>`${j.Company} ${j.Position} ${j.Location}`.toLowerCase().includes(query.toLowerCase());
  $('#board').innerHTML=STATUS.map(s=>{const l=data.jobs.map((j,i)=>[j,i]).filter(([j])=>(j['My status']||'To review')==s&&m(j)).sort((a,b)=>parseInt(b[0]['Match %'])-parseInt(a[0]['Match %']));
-  return`<section class="col"><h2>${s} (${l.length})</h2>${l.map(([j,i])=>card(j,i)).join('')}</section>`}).join('')}
+  return`<section class="col ${s==col?'sel':''}"><h2>${s} (${l.length})</h2>${l.map(([j,i])=>card(j,i)).join('')}</section>`}).join('')}
 function open_(i){const j=data.jobs[i],d=$('#dlg');
  d.innerHTML=`<h2>${esc(j.Position)}</h2><p>${esc(j.Company)} · ${esc(j.Location)} · ${esc(j['Match %'])}</p><p>${link(j['Apply link'],'Open job page')} ${link(j['Tailored resume (PDF)'],'· Tailored resume')}</p>
  ${['JD summary','Points to learn','Experience asked','Posted on','Pay shown','Notes','Applied on','Next follow-up'].map(k=>j[k]?`<p><b>${k}:</b> ${esc(j[k])}</p>`:'').join('')}
- <label>Status <select id="st">${STATUS.map(s=>`<option ${s==(j['My status']||'To review')?'selected':''}>${s}</option>`).join('')}</select></label> <button id="x">Close</button>`;
+ <label>Status <select id="st">${STATUS.map(s=>`<option ${s==(j['My status']||'To review')?'selected':''}>${s}</option>`).join('')}</select></label> <button id="x">Close</button>
+ <h3>Resume for this job</h3>${resume?`<p><button id="pdf" class="on">Download PDF</button> <button id="doc">Download Word</button></p><p class="mut">Reordered for this job from your own resume. Nothing new is claimed. Check it before you send it.</p>${tailor(j)}`:'<p class="mut">Connect GitHub and add data/resume.json to your private repository to see it.</p>'}`;
+ if(resume){const h=tailor(j);$('#pdf').onclick=()=>saveResume(j,h,'pdf');$('#doc').onclick=()=>saveResume(j,h,'doc')}
  $('#st').onchange=e=>{j['My status']=e.target.value;if(e.target.value=='Applied'&&!j['Applied on']){j['Applied on']=today();const f=new Date(today());f.setDate(f.getDate()+7);j['Next follow-up']=f.toISOString().slice(0,10)}
   if(['Interview','Offer','Closed'].includes(e.target.value))j['Next follow-up']='';save()};
  $('#x').onclick=()=>d.close();d.showModal()}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.t){tab=b.dataset.t;render()}else if(b.dataset.i)open_(+b.dataset.i);else if(b.dataset.copy!=null)navigator.clipboard.writeText(b.dataset.copy)});
+ if(b.dataset.col){col=b.dataset.col;board()}else if(b.dataset.t){tab=b.dataset.t;render()}else if(b.dataset.i)open_(+b.dataset.i);else if(b.dataset.copy!=null)navigator.clipboard.writeText(b.dataset.copy)});
 $('#csv').onchange=async e=>{let got=0;for(const f of e.target.files){const r=parseCSV(await f.text());if(!r.length)continue;
  const k='Apply link' in r[0]?'jobs':'LinkedIn connection note' in r[0]?'outreach':'Skill' in r[0]?'skills':null;if(k){data[k]=r;got++}}
  e.target.value='';if(got)save();else say('No Jobs, Outreach or Skills columns found in those files.')};
