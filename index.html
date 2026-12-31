@@ -132,6 +132,20 @@ const day=s=>{const d=new Date(s);return !s?'not shown':isNaN(d)?s:d.toLocaleDat
 const avatar=j=>{const n=String(j.Company||'?');const logo=/^https:\/\/www\.google\.com\/s2\//.test(j.Logo||'')?`<img src="${esc(j.Logo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:'';
  return`<span class="av" style="--h:${[...n].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,0)}">${esc(n[0].toUpperCase())}${logo}</span>`};
 const card=(j,i)=>{const pay=j['Pay shown'];return`<button class="card job ${esc(j['Match level'])}" data-i="${i}"><span class="top">${avatar(j)}<div><b>${esc(j.Company)}</b><br><span class="mut">${esc(j.Location)}</span></div><span class="pct ${esc(j['Match level'])}">${esc(j['Match %'])}</span></span><span class="role">${esc(j.Position)}</span><span class="meta"><span>📅 ${esc(day(j['Posted on']))}</span>${pay&&!/^not shown/i.test(pay)?`<span>💰 ${esc(pay)}</span>`:'<span>💰 Pay not shown</span>'}${j.Source?`<span>🔎 ${esc(j.Source.replace(/ \(.*\)/,''))}</span>`:''}</span></button>`};
+const TERMS=['design system','component','accessib','a/b','usab','research','wirefram','prototyp','user flow','information architecture','visual','enterprise','workflow','account','admin','operations','mobile','web','learning','ai\\b','agile','cross-functional','engineer','product manag','documentation','internal tool','retention','engagement','responsive','saas','platform'].map(t=>new RegExp('\\b'+t,'i'));
+function tailor(j){
+ const jd=['Position','JD summary','Points to learn','Keywords'].map(k=>j[k]||'').join(' '),want=TERMS.filter(r=>r.test(jd));
+ const score=t=>want.filter(r=>r.test(t)).length,rank=(l,f=x=>x)=>[...l].sort((a,b)=>score(f(b))-score(f(a)));
+ const R=resume,two=s=>{const[a,...b]=s.split(' | ');return`<p><b>${esc(a)}</b> | ${esc(b.join(' | '))}</p>`},ex=rank(Object.values(R.expertise));
+ return`<div class="cv"><h1>${esc(R.name)}</h1><p class="hl">${esc(R.title+' | '+ex.slice(0,2).join(' | '))}</p>${R.contact.map(c=>`<p class="c">${esc(c)}</p>`).join('')}
+ <h3>PROFESSIONAL SUMMARY</h3><p>${esc([R.summary,...rank(R.highlights).slice(0,2)].join(' '))}</p><h3>CORE EXPERTISE</h3><p>${ex.map(esc).join(' • ')}</p>
+ <h3>PROFESSIONAL EXPERIENCE</h3>${R.jobs.map(x=>`<p><b>${esc(x.head)} (${esc(x.dates)})</b></p>${x.sub?`<p><i>${esc(x.sub)}</i></p>`:''}<ul>${rank(Object.values(x.bullets)).map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`).join('')}
+ <h3>TOOLS</h3><p>${esc(R.tools)}</p><h3>EDUCATION</h3>${R.education.map(two).join('')}<h3>CERTIFICATIONS</h3>${rank(Object.values(R.certs)).map(two).join('')}
+ <h3>RECOGNITION</h3><p>${esc(R.recognition)}</p><h3>SELECTED PROJECTS</h3>${rank(Object.values(R.projects)).map(two).join('')}</div>`}
+function saveResume(j,html,kind){const name=`${resume.name} ${j.Company} ${j.Position}`.replace(/[^a-z0-9]+/gi,'_');
+ if(kind=='pdf'){$('#print').innerHTML=html;const old=document.title;document.title=name;$('#dlg').close();window.print();document.title=old;return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff<html><head><meta charset="utf-8"><style>body{font-family:Arial;font-size:9.5pt}h1,h3,p{margin:0 0 3pt}h1,.hl,.c{text-align:center}h3{color:#1f5a93;margin-top:8pt}</style></head><body>'+html+'</body></html>'],{type:'application/msword'}));
+ a.download=name+'.doc';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 const due=j=>j['Next follow-up']&&new Date(j['Next follow-up'])<=new Date(today());
 function render(){
  $('#tabs').innerHTML=['Board','Follow-ups','Outreach','Skills'].map(t=>`<button class="${t==tab?'on':''}" data-t="${t}">${t}</button>`).join(' ');
