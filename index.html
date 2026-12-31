@@ -37,7 +37,26 @@ dialog{padding:0}dialog>h2,dialog>p{margin:14px 18px}dialog>input,dialog>button{
 .btn{display:inline-block;background:var(--acc);color:#fff;border-radius:8px;padding:6px 12px;text-decoration:none}
 textarea{width:100%;min-height:90px;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
 details{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:8px}summary{cursor:pointer;font-weight:600}
-@media(max-width:700px){header{padding:10px}h1{width:100%}#tabs{width:100%;display:flex;gap:6px;overflow-x:auto}main{padding:12px}
+.av{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:hsl(var(--h) 65% 45%);color:#fff;font-weight:700;flex:none}
+.job{border-left:4px solid var(--ok);transition:transform .12s,box-shadow .12s}.job:hover{transform:translateY(-2px);box-shadow:0 8px 20px #0002}.job.Good{border-left-color:var(--warn)}.job.Low{border-left-color:var(--mut)}.job .av{float:left;margin:0 10px 6px 0}.job .meta{clear:both}
+dialog.sheet{width:min(880px,94vw);height:min(700px,90vh);border:0;border-radius:18px;overflow:hidden;box-shadow:0 24px 60px #0006}
+dialog.sheet[open]{display:flex;flex-direction:column}
+.sheet .dh{position:static;flex:none;background:linear-gradient(120deg,#312e81,#4f46e5 60%,#7c3aed);color:#fff;border:0;padding:16px 20px 0}
+.sheet .dh .row{margin:0 0 10px;flex-wrap:nowrap}.sheet .dh .mut{color:#dcdcff}.sheet .dh h2{font-size:18px;line-height:1.3}
+.sheet .dh .av{width:46px;height:46px;font-size:20px;background:#fff;color:#4f46e5}
+.ring{margin-left:auto;flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#6ee7b7 calc(var(--p)*1%),#fff3 0)}
+.ring b{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#3b36a8;font-size:13px}
+.sheet .dh button{background:#fff2;border-color:transparent;color:#fff}.sheet .chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px}.sheet .chip{border:0;background:#fff2;white-space:nowrap}
+.sheet .tabs{gap:4px}.sheet .tabs button{background:transparent;border-radius:10px 10px 0 0;border:0;padding:9px 14px}.sheet .tabs button.sel{background:var(--bg);color:var(--acc);font-weight:700}
+.sheet .db{flex:1;min-height:0;overflow-y:auto;background:var(--bg);padding:16px 20px}
+.sheet .foot{flex:none;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 20px;border-top:1px solid var(--line)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}.box h4{margin:0 0 8px;color:var(--acc);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.tag{display:inline-block;background:#f59e0b22;color:var(--warn);border-radius:99px;padding:3px 12px;margin:0 6px 6px 0;font-weight:600}
+ul.ticks{list-style:none;padding:0;margin:0}ul.ticks li{padding-left:24px;position:relative;margin-bottom:8px}ul.ticks li::before{content:"✓";position:absolute;left:0;color:var(--ok);font-weight:700}
+.pills{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px}.pills button{white-space:nowrap;border-radius:99px}
+.sheet details{background:var(--card);border-radius:12px;padding:12px 14px}.sheet summary{display:flex;gap:10px;list-style:none}.sheet summary::after{content:"+";margin-left:auto;color:var(--acc);font-size:18px;line-height:1}.sheet details[open] summary::after{content:"–"}
+.num{color:var(--acc);flex:none}.ans{margin:10px 0;line-height:1.7;white-space:pre-wrap}.sheet textarea{min-height:150px}
+@media(max-width:700px){dialog.sheet{width:100vw;height:100%}.sheet .dh{padding:12px 12px 0}.sheet .db{padding:12px}.ring{display:none}.sheet .dh button{margin-left:auto}header{padding:10px}h1{width:100%}#tabs{width:100%;display:flex;gap:6px;overflow-x:auto}main{padding:12px}
 .stats{grid-template-columns:1fr 1fr}.stats b{font-size:20px}.grid{grid-template-columns:1fr}#q{width:100%}
 .pick{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}.pick button{white-space:nowrap}
 .board{display:block}.col{display:none}.col.sel{display:block}.col h2{display:none}
@@ -63,7 +82,7 @@ const link=(u,t)=>/^https?:\/\//i.test(u||'')?`<a href="${esc(u)}" target="_blan
 const STATUS=['To review','To apply','Applied','Interview','Offer','Closed'];
 const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
 let data={jobs:[{'S.No':1,Company:'Example Co',Position:'Senior Product Designer',Location:'Hyderabad','Match %':'82%','Match level':'Strong','My status':'To apply','JD summary':'Sample card. Connect GitHub or import your CSV files to see your own jobs.'}],outreach:[],skills:[]};
-let unlocked=false,resume=null,col='To review',tab='Board',cfg=JSON.parse(localStorage.getItem('jobcfg')||sessionStorage.getItem('jobcfg')||'null'),sha=null,query='';
+let qa=null,mod='All',unlocked=false,resume=null,col='To review',tab='Board',cfg=JSON.parse(localStorage.getItem('jobcfg')||sessionStorage.getItem('jobcfg')||'null'),sha=null,query='';
 
 function parseCSV(t){const rows=[[]];let v='',q=false;t=t.replace(/^\uFEFF/,'');
  for(let i=0;i<t.length;i++){const c=t[i];
@@ -82,14 +101,16 @@ const b64=s=>btoa(Array.from(new TextEncoder().encode(s),c=>String.fromCharCode(
 const unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,'')),c=>c.charCodeAt(0)));
 async function read(name){const f=await api('contents/data/'+name);const c=f.content||(await api('git/blobs/'+f.sha)).content;return[JSON.parse(unb64(c)),f.sha]}
 async function load(){try{[data,sha]=await read('data.json');say('')}catch(e){say(e.message)}
- try{resume=(await read('resume.json'))[0]}catch(e){resume=null}render()}
+ try{resume=(await read('resume.json'))[0]}catch(e){resume=null}
+ try{qa=(await read('qa.json'))[0]}catch(e){qa=null}render()}
 let queue=Promise.resolve();
 function save(){render();if(!cfg||!sha)return say('Not saved: connect GitHub to keep changes.');
  queue=queue.then(async()=>{try{const r=await api('contents/data/data.json','PUT',{message:'Update from website',content:b64(JSON.stringify(data,null,1)),sha});sha=r.content.sha;say('')}catch(e){say(e.message)}})}
 const say=t=>$('#msg').textContent=t;
 
 const day=s=>{const d=new Date(s);return !s?'not shown':isNaN(d)?s:d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
-const card=(j,i)=>`<button class="card job" data-i="${i}"><span class="pct ${esc(j['Match level'])}">${esc(j['Match %'])}</span><b>${esc(j.Company)}</b><br>${esc(j.Position)}<br><span class="mut">${esc(j.Location)}</span><span class="meta">Posted: ${esc(day(j['Posted on']))}<br>Pay: ${esc(j['Pay shown']||'not shown')}<br>Source: ${esc(j.Source||'not shown')}</span></button>`;
+const avatar=j=>{const n=String(j.Company||'?');return`<span class="av" style="--h:${[...n].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,0)}">${esc(n[0].toUpperCase())}</span>`};
+const card=(j,i)=>`<button class="card job ${esc(j['Match level'])}" data-i="${i}"><span class="pct ${esc(j['Match level'])}">${esc(j['Match %'])}</span>${avatar(j)}<b>${esc(j.Company)}</b><br>${esc(j.Position)}<br><span class="mut">${esc(j.Location)}</span><span class="meta">Posted: ${esc(day(j['Posted on']))}<br>Pay: ${esc(j['Pay shown']||'not shown')}<br>Source: ${esc(j.Source||'not shown')}</span></button>`;
 
 const TERMS=['design system','component','accessib','a/b','usab','research','wirefram','prototyp','user flow','information architecture','visual','enterprise','workflow','account','admin','operations','mobile','web','learning','ai\\b','agile','cross-functional','engineer','product manag','documentation','internal tool','retention','engagement','responsive','saas','platform'].map(t=>new RegExp('\\b'+t,'i'));
 function tailor(j){
@@ -129,47 +150,35 @@ function sections(t){const out={do:[],want:[]};let cur=null;
   if(/^(design|lead|own|create|collaborate|work|partner|define|drive|build|conduct|develop|translate|deliver|mentor|maintain)/i.test(l))out.do.push(l);
   else if(/years|experience|proficien|ability|strong|portfolio|knowledge/i.test(l))out.want.push(l)}
  return out}
-const BANK=[[/design system|component/i,'How have you built or contributed to a design system, and how did you get teams to adopt it?'],
- [/research|usab/i,'How do you plan and run user research or usability tests? Give an example that changed a design.'],
- [/a\/b|metric|data|engagement|retention/i,'Tell me about a design decision you made using data. What was the result?'],
- [/enterprise|workflow|admin|saas|platform/i,'Walk me through a complex workflow you simplified.'],
- [/accessib|wcag/i,'How do you make sure a design is accessible?'],
- [/mobile|responsive|ios|android/i,'How does your approach change between web and mobile?'],
- [/engineer|developer|agile|cross-functional|product manag/i,'How do you work with product managers and engineers when you disagree?'],
- [/prototyp|wirefram|visual/i,'Take me through your process from first sketch to handoff.'],
- [/\bai\b/i,'How do you use AI tools in your work, or how would you design an AI feature?'],
- [/mentor|lead/i,'Tell me about a time you guided another designer or led a critique.']];
-const items=v=>(v||'').split('\n').filter(Boolean),list=v=>`<ul>${items(v).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
-function questions(j){const jd=['Position','JD summary','Points to learn','Keywords','Responsibilities','Expectations'].map(k=>j[k]||'').join(' ');
- const bullets=resume?resume.jobs.flatMap(x=>Object.values(x.bullets)):[];
- const near=r=>bullets.filter(b=>r.test(b)).slice(0,3);
- return[['Tell me about yourself and why this role.',resume?[resume.summary]:[]],['Walk me through one project from your portfolio that fits this job.',resume?Object.values(resume.projects):[]],
-  ...BANK.filter(([r])=>r.test(jd)).map(([r,q])=>[q,near(r)]),
-  ...(j['Points to learn']||'').split(';').map(x=>x.trim()).filter(Boolean).map(g=>[`What is your experience with ${g}?`,['This is listed as a gap. Say honestly what you have done, what is close to it, and how you are learning it.']]),
-  ['What are your notice period and expected pay?',[]]]}
+const items=v=>(v||'').split('\n').filter(Boolean),ticks=l=>`<ul class="ticks">${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+const box=(t,h)=>`<div class="box"><h4>${t}</h4>${h}</div>`;
+function questions(j){if(!qa)return[];
+ const jd=['Position','JD summary','Points to learn','Keywords','Responsibilities','Expectations'].map(k=>j[k]||'').join(' ');
+ const fill=t=>t.replaceAll('{company}',j.Company||'your company').replaceAll('{role}',j.Position||'this');
+ const gaps=(j['Points to learn']||'').split(';').map(x=>x.trim()).filter(Boolean).map(g=>({m:'For this job',q:`What is your experience with ${g}?`,a:qa.gaps[g]||`[Say honestly what you have done with ${g}, what is close to it, and how you are learning it.]`}));
+ return[...gaps,...qa.items.filter(x=>!x.only||new RegExp(x.only,'i').test(jd))].map(x=>({m:x.m,q:fill(x.q),a:fill(x.a)}))}
 
-function open_(i,view='Overview'){const j=data.jobs[i],d=$('#dlg'),st=j['My status']||'To review';
- const head=`<div class="dh"><div class="row"><h2>${esc(j.Position)}</h2><button id="x" class="push" aria-label="Close">✕</button></div>
- <div class="mut">${esc(j.Company)} · ${esc(j.Location)}</div>
- <div class="row">${[`${j['Match %']||'?'} match`,`Posted ${day(j['Posted on'])}`,`Pay ${j['Pay shown']||'not shown'}`,j.Source].filter(Boolean).map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>
- <div class="row">${/^https?:/i.test(j['Apply link'])?`<a class="btn" href="${esc(j['Apply link'])}" target="_blank" rel="noopener noreferrer">Open job page</a>`:''}
- <label class="push">Status <select id="st">${STATUS.map(s=>`<option ${s==st?'selected':''}>${s}</option>`).join('')}</select></label></div>
- <div class="tabs">${['Overview','Role','Q&A','Resume'].map(v=>`<button data-v="${v}" class="${v==view?'sel':''}">${v=='Role'?'Role & expectations':v}</button>`).join('')}</div></div>`;
+function open_(i,view='Overview'){const j=data.jobs[i],d=$('#dlg'),st=j['My status']||'To review',pct=parseInt(j['Match %'])||0,old=d.open&&d.querySelector('.db')?.scrollTop;
+ const head=`<div class="dh"><div class="row">${avatar(j)}<div><h2>${esc(j.Position)}</h2><div class="mut">${esc(j.Company)} · ${esc(j.Location)}</div></div><span class="ring" style="--p:${pct}"><b>${pct}%</b></span><button id="x" aria-label="Close">✕</button></div>
+ <div class="chips">${[`📅 ${day(j['Posted on'])}`,`💰 Pay ${String(j['Pay shown']||'not shown').toLowerCase()=='not shown'?'not shown':j['Pay shown']}`,j.Source&&`🔎 ${j.Source}`,j['Experience asked']&&`🎯 ${j['Experience asked']}`].filter(Boolean).map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>
+ <div class="tabs">${['Overview','Role','Q&A','Resume'].map(v=>`<button data-v="${v}" class="${v==view?'sel':''}">${v=='Role'?'Role & expectations':v=='Q&A'?'Interview Q&A':v}</button>`).join('')}</div></div>`;
  let b='';
- if(view=='Overview')b=['JD summary','Points to learn','Experience asked','Notes','Applied on','Next follow-up'].map(k=>j[k]?`<h4>${k}</h4><div>${esc(j[k])}</div>`:'').join('');
- if(view=='Role'){b=`<h4>Roles and responsibilities</h4>${items(j.Responsibilities).length?list(j.Responsibilities):'<p class="mut">Not captured for this job yet.</p>'}
-  <h4>What they expect from you</h4>${items(j.Expectations).length?list(j.Expectations):`<p class="mut">${j['Experience asked']?'Experience asked: '+esc(j['Experience asked']):'Not captured for this job yet.'}</p>`}
-  <details><summary>Paste the job description</summary><p class="mut">Copy it from the job page. This fills both lists and improves the resume order.</p><textarea id="jd"></textarea><p><button id="use">Save</button></p></details>`}
- if(view=='Q&A')b=`<p class="mut">Likely questions based on this job, not questions the company has published. Write your own answers and they are saved.</p>`+questions(j).map(([q,pts],n)=>`<details><summary>${esc(q)}</summary>${pts.length?`<p class="mut">From your resume, to build on:</p><ul>${pts.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}<textarea data-q="${n}" placeholder="Your answer">${esc(j.Answers?.[q])}</textarea></details>`).join('');
- if(view=='Resume')b=resume&&!unlocked?`<h4>Enter your PIN to view or download the resume</h4><div class="row"><input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="6-digit PIN"><button id="unlock" class="on">Unlock</button></div><p id="bad" class="mut"></p>`:resume?`<div class="row"><button id="see">Preview resume</button><button id="pdf" class="on">Download PDF</button><button id="doc">Download Word</button></div><p class="mut">Reordered for this job from your own resume. Nothing new is claimed. Check it before you send it.</p>${link(j['Tailored resume (PDF)'],'Open the resume saved in your sheet')}<div id="cv" hidden>${tailor(j)}</div>`:'<p class="mut">Connect GitHub and add data/resume.json to your private repository to see it.</p>';
- d.innerHTML=head+`<div class="db">${b}</div>`;d.scrollTop=0;
+ if(view=='Overview')b=(j['JD summary']?box('About the job',esc(j['JD summary'])):'')+(j['Points to learn']?box('Points to learn',j['Points to learn'].split(';').map(x=>`<span class="tag">${esc(x.trim())}</span>`).join('')):'')+['Notes','Applied on','Next follow-up'].map(k=>j[k]?box(k,esc(j[k])):'').join('');
+ if(view=='Role')b=box('Roles and responsibilities',items(j.Responsibilities).length?ticks(items(j.Responsibilities)):'<span class="mut">Not captured yet. Paste the job description below.</span>')+box('What they expect from you',items(j.Expectations).length?ticks(items(j.Expectations)):`<span class="mut">${j['Experience asked']?'Experience asked: '+esc(j['Experience asked']):'Not captured yet.'}</span>`)+`<details><summary>Paste the job description</summary><p class="mut">Copy it from the job page. This fills both lists.</p><textarea id="jd"></textarea><p><button id="use" class="on">Save</button></p></details>`;
+ if(view=='Q&A'){const all=questions(j),mods=['All',...new Set(all.map(x=>x.m))];if(!mods.includes(mod))mod='All';
+  b=qa?`<div class="pills">${mods.map(m=>`<button data-m="${esc(m)}" class="${m==mod?'on':''}">${esc(m)}</button>`).join('')}</div>`+all.map((x,n)=>{const mine=j.Answers?.[x.q];return mod!='All'&&x.m!=mod?'':`<details><summary><span class="num">Q${n+1}</span>${esc(x.q)}</summary><div class="ans">${esc(mine||x.a)}</div><button data-copy="${esc(mine||x.a)}">Copy</button> <button data-edit="${n}">Edit answer</button></details>`}).join(''):box('No answers loaded','Upload <b>qa.json</b> to the data folder of your private repository, then reload.')}
+ if(view=='Resume')b=!resume?box('Resume','Connect GitHub and add data/resume.json to your private repository to see it.'):!unlocked?box('Enter your PIN to view or download the resume',`<div class="row"><input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="6-digit PIN"><button id="unlock" class="on">Unlock</button></div><span id="bad" class="mut"></span>`):box('Resume for this job',`<div class="row"><button id="see">Preview resume</button><button id="pdf" class="on">Download PDF</button><button id="doc">Download Word</button></div><span class="mut">Reordered for this job from your own resume. Check it before you send it.</span> ${link(j['Tailored resume (PDF)'],'Open the resume saved in your sheet')}`)+`<div id="cv" hidden>${tailor(j)}</div>`;
+ d.className='sheet';
+ d.innerHTML=head+`<div class="db">${b}</div><div class="foot"><label>Status <select id="st">${STATUS.map(s=>`<option ${s==st?'selected':''}>${s}</option>`).join('')}</select></label>${/^https?:/i.test(j['Apply link'])?`<a class="btn" href="${esc(j['Apply link'])}" target="_blank" rel="noopener noreferrer">Open job page ↗</a>`:''}</div>`;
  d.querySelectorAll('[data-v]').forEach(t=>t.onclick=()=>open_(i,t.dataset.v));
+ d.querySelectorAll('[data-m]').forEach(t=>t.onclick=()=>{mod=t.dataset.m;open_(i,view)});
+ d.querySelectorAll('[data-edit]').forEach(t=>t.onclick=()=>{const x=questions(j)[t.dataset.edit],box=t.parentElement;
+  box.querySelector('.ans').innerHTML=`<textarea>${esc(j.Answers?.[x.q]||x.a)}</textarea>`;t.textContent='Save answer';t.onclick=()=>{(j.Answers??={})[x.q]=box.querySelector('textarea').value;save();const s=d.querySelector('.db').scrollTop;open_(i,view);d.querySelector('.db').scrollTop=s}});
  $('#x').onclick=()=>d.close();
  $('#st').onchange=e=>{j['My status']=e.target.value;if(e.target.value=='Applied'&&!j['Applied on']){j['Applied on']=today();const f=new Date(today());f.setDate(f.getDate()+7);j['Next follow-up']=f.toISOString().slice(0,10)}
   if(['Interview','Offer','Closed'].includes(e.target.value))j['Next follow-up']='';save()};
  if(view=='Role')$('#use').onclick=()=>{const t=$('#jd').value;if(!t.trim())return;const s=sections(t);
   j.Responsibilities=s.do.slice(0,15).join('\n');j.Expectations=s.want.slice(0,15).join('\n');j.Keywords=TERMS.map(r=>t.match(r)?.[0]).filter(Boolean).join('; ');save();open_(i,view)};
- if(view=='Q&A')d.querySelectorAll('[data-q]').forEach(t=>t.onchange=()=>{(j.Answers??={})[questions(j)[t.dataset.q][0]]=t.value;save()});
  if(view=='Resume'&&resume&&!unlocked){const go=()=>{if(resume.pin&&$('#pin').value===String(resume.pin)){unlocked=true;open_(i,view)}else $('#bad').textContent=resume.pin?'Wrong PIN.':'No PIN found. Upload the new resume.json to your private repository.'};
   $('#unlock').onclick=go;$('#pin').onkeydown=e=>{if(e.key=='Enter')go()}}
  if(view=='Resume'&&resume&&unlocked){const h=tailor(j);$('#see').onclick=()=>{const c=$('#cv');c.hidden=!c.hidden;$('#see').textContent=c.hidden?'Preview resume':'Hide preview'};
@@ -180,7 +189,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 $('#csv').onchange=async e=>{let got=0;for(const f of e.target.files){const r=parseCSV(await f.text());if(!r.length)continue;
  const k='Apply link' in r[0]?'jobs':'LinkedIn connection note' in r[0]?'outreach':'Skill' in r[0]?'skills':null;if(k){data[k]=r;got++}}
  e.target.value='';if(got)save();else say('No Jobs, Outreach or Skills columns found in those files.')};
-$('#connect').onclick=()=>{const d=$('#dlg');
+$('#connect').onclick=()=>{const d=$('#dlg');d.className='';
  d.innerHTML=`<h2>Connect your private data repository</h2><p><input id="r" placeholder="username/job-data" size="34" value="${esc(cfg?.repo)}"></p><p><input id="t" type="password" placeholder="Fine-grained token" size="34"></p><p><label><input type="checkbox" id="k"> Remember on this device</label></p><button id="go" class="on">Connect</button> <button id="out">Forget token</button> <button id="x">Cancel</button>`;
  $('#go').onclick=()=>{cfg={repo:$('#r').value.trim(),token:$('#t').value.trim()};localStorage.removeItem('jobcfg');($('#k').checked?localStorage:sessionStorage).setItem('jobcfg',JSON.stringify(cfg));d.close();load()};
  $('#out').onclick=()=>{localStorage.removeItem('jobcfg');sessionStorage.removeItem('jobcfg');location.reload()};
