@@ -80,6 +80,7 @@ body>header button,body>header .file{background:#fff1;border-color:#fff3;color:#
 @media(max-width:700px){body>header{position:static;padding:10px}.stats{grid-template-columns:1fr 1fr}.stats i{display:none}.bar select{margin-left:0}.col{padding:8px}}
 .welcome{max-width:420px;margin:40px auto;text-align:center;padding:28px;border-radius:18px}
 #login{padding:0 18px 18px}#login input:not([type=checkbox]){width:100%;cursor:text}#login .row{display:flex;flex-wrap:wrap;gap:8px}
+.job{user-select:none;cursor:grab}.job.dragging{opacity:.4}.board.dragging{align-items:stretch}.col.over{outline:2px dashed var(--c);outline-offset:-2px;background:color-mix(in srgb,var(--c) 18%,var(--bg))}
 @media print{@page{margin:14mm}body{background:#fff}body>*{display:none!important}#print{display:block!important}.cv{border:0;padding:0;font-size:9.5pt}}
 </style>
 </head>
@@ -131,7 +132,7 @@ const say=t=>$('#msg').textContent=t;
 const day=s=>{const d=new Date(s);return !s?'not shown':isNaN(d)?s:d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
 const avatar=j=>{const n=String(j.Company||'?');const logo=/^https:\/\/www\.google\.com\/s2\//.test(j.Logo||'')?`<img src="${esc(j.Logo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:'';
  return`<span class="av" style="--h:${[...n].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,0)}">${esc(n[0].toUpperCase())}${logo}</span>`};
-const card=(j,i)=>{const pay=j['Pay shown'];return`<button class="card job ${esc(j['Match level'])}" data-i="${i}"><span class="top">${avatar(j)}<div><b>${esc(j.Company)}</b><br><span class="mut">${esc(j.Location)}</span></div><span class="pct ${esc(j['Match level'])}">${esc(j['Match %'])}</span></span><span class="role">${esc(j.Position)}</span><span class="meta"><span>📅 ${esc(day(j['Posted on']))}</span>${pay&&!/^not shown/i.test(pay)?`<span>💰 ${esc(pay)}</span>`:'<span>💰 Pay not shown</span>'}${j.Source?`<span>🔎 ${esc(j.Source.replace(/ \(.*\)/,''))}</span>`:''}</span></button>`};
+const card=(j,i)=>{const pay=j['Pay shown'];return`<div class="card job ${esc(j['Match level'])}" role="button" tabindex="0" draggable="true" data-i="${i}"><span class="top">${avatar(j)}<div><b>${esc(j.Company)}</b><br><span class="mut">${esc(j.Location)}</span></div><span class="pct ${esc(j['Match level'])}">${esc(j['Match %'])}</span></span><span class="role">${esc(j.Position)}</span><span class="meta"><span>📅 ${esc(day(j['Posted on']))}</span>${pay&&!/^not shown/i.test(pay)?`<span>💰 ${esc(pay)}</span>`:'<span>💰 Pay not shown</span>'}${j.Source?`<span>🔎 ${esc(j.Source.replace(/ \(.*\)/,''))}</span>`:''}</span></div>`};
 const TERMS=['design system','component','accessib','a/b','usab','research','wirefram','prototyp','user flow','information architecture','visual','enterprise','workflow','account','admin','operations','mobile','web','learning','ai\\b','agile','cross-functional','engineer','product manag','documentation','internal tool','retention','engagement','responsive','saas','platform'].map(t=>new RegExp('\\b'+t,'i'));
 function tailor(j){
  const jd=['Position','JD summary','Points to learn','Keywords'].map(k=>j[k]||'').join(' '),want=TERMS.filter(r=>r.test(jd));
@@ -164,7 +165,7 @@ function board(){$('#pick').innerHTML=STATUS.map(s=>`<button class="${s==col?'on
  const hit=STATUS.filter(s=>data.jobs.some(j=>(j['My status']||'To review')==s&&m(j))),narrowed=filter!='All'||query;
  if(filter!='All'&&hit.length&&!hit.includes(col)){col=hit[0];return board()}
  $('#board').innerHTML=narrowed&&!hit.length?'<div class="empty">No jobs match this yet.</div>':STATUS.map((s,k)=>{if(narrowed&&!hit.includes(s))return'';const l=data.jobs.map((j,i)=>[j,i]).filter(([j])=>(j['My status']||'To review')==s&&m(j)).sort((x,y)=>by(y[0])-by(x[0]));
-  return`<section class="col ${s==col?'sel':''}" style="--c:${COLORS[k]}"><h2>${s}<span>${l.length}</span></h2>${l.map(([j,i])=>card(j,i)).join('')||'<div class="empty">Nothing here yet</div>'}</section>`}).join('')}
+  return`<section data-status="${s}" class="col ${s==col?'sel':''}" style="--c:${COLORS[k]}"><h2>${s}<span>${l.length}</span></h2>${l.map(([j,i])=>card(j,i)).join('')||'<div class="empty">Nothing here yet</div>'}</section>`}).join('')}
 const H_DO=/responsib|what you.?ll (do|be doing)|your role|the role|key duties|in this role/i,H_WANT=/requirement|qualification|what you.?(ll )?(bring|need)|looking for|skills|who you are|must.have|expect/i,H_END=/about|benefit|perks|why |equal|what we offer|compensation|how to apply/i;
 function sections(t){const out={do:[],want:[]};let cur=null;
  for(let l of t.split('\n')){l=l.trim().replace(/^(?:[•\-*·\s]+|\d+[.)]\s+)+/,'');if(!l)continue;
@@ -182,6 +183,10 @@ function questions(j){if(!qa)return[];
  const gaps=(j['Points to learn']||'').split(';').map(x=>x.trim()).filter(Boolean).map(g=>({m:'For this job',q:`What is your experience with ${g}?`,a:qa.gaps[g]||`[Say honestly what you have done with ${g}, what is close to it, and how you are learning it.]`}));
  return[...gaps,...qa.items.filter(x=>!x.only||new RegExp(x.only,'i').test(jd))].map(x=>({m:x.m,q:fill(x.q),a:fill(x.a)}))}
 
+function setStatus(j,s){j['My status']=s;
+ if(s=='Applied'&&!j['Applied on']){j['Applied on']=today();const f=new Date(today());f.setDate(f.getDate()+7);j['Next follow-up']=f.toISOString().slice(0,10)}
+ if(s=='To review'||s=='To apply')j['Applied on']='';
+ if(['To review','To apply','Interview','Offer','Closed'].includes(s))j['Next follow-up']='';save()}
 function open_(i,view='Overview'){const j=data.jobs[i],d=$('#dlg'),st=j['My status']||'To review',pct=parseInt(j['Match %'])||0,old=d.open&&d.querySelector('.db')?.scrollTop;
  const head=`<div class="dh"><div class="row">${avatar(j)}<div><h2>${esc(j.Position)}</h2><div class="mut">${esc(j.Company)} · ${esc(j.Location)}</div></div><span class="ring" style="--p:${pct}"><b>${pct}%</b></span><button id="x" aria-label="Close">✕</button></div>
  <div class="chips">${[`📅 ${day(j['Posted on'])}`,`💰 Pay ${String(j['Pay shown']||'not shown').toLowerCase()=='not shown'?'not shown':j['Pay shown']}`,j.Source&&`🔎 ${j.Source}`,j['Experience asked']&&`🎯 ${j['Experience asked']}`].filter(Boolean).map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>
@@ -201,8 +206,7 @@ function open_(i,view='Overview'){const j=data.jobs[i],d=$('#dlg'),st=j['My stat
  d.querySelectorAll('[data-edit]').forEach(t=>t.onclick=()=>{const x=questions(j)[t.dataset.edit],box=t.parentElement;
   box.querySelector('.ans').innerHTML=`<textarea>${esc(j.Answers?.[x.q]||x.a)}</textarea>`;t.textContent='Save answer';t.onclick=()=>{(j.Answers??={})[x.q]=box.querySelector('textarea').value;save();const s=d.querySelector('.db').scrollTop;open_(i,view);d.querySelector('.db').scrollTop=s}});
  $('#x').onclick=()=>d.close();
- $('#st').onchange=e=>{j['My status']=e.target.value;if(e.target.value=='Applied'&&!j['Applied on']){j['Applied on']=today();const f=new Date(today());f.setDate(f.getDate()+7);j['Next follow-up']=f.toISOString().slice(0,10)}
-  if(['Interview','Offer','Closed'].includes(e.target.value))j['Next follow-up']='';save()};
+ $('#st').onchange=e=>setStatus(j,e.target.value);
  if(view=='Role')$('#use').onclick=()=>{const t=$('#jd').value;if(!t.trim())return;const s=sections(t);
   j.Responsibilities=s.do.slice(0,15).join('\n');j.Expectations=s.want.slice(0,15).join('\n');j.Keywords=TERMS.map(r=>t.match(r)?.[0]).filter(Boolean).join('; ');save();open_(i,view)};
  if(view=='Resume'&&resume&&!unlocked){const go=()=>{if(resume.pin&&$('#pin').value===String(resume.pin)){unlocked=true;open_(i,view)}else $('#bad').textContent=resume.pin?'Wrong PIN.':'No PIN found. Upload the new resume.json to your private repository.'};
@@ -210,8 +214,16 @@ function open_(i,view='Overview'){const j=data.jobs[i],d=$('#dlg'),st=j['My stat
  if(view=='Resume'&&resume&&unlocked){const h=tailor(j);$('#see').onclick=()=>{const c=$('#cv');c.hidden=!c.hidden;$('#see').textContent=c.hidden?'Preview resume':'Hide preview'};
   $('#pdf').onclick=()=>saveResume(j,h,'pdf');$('#doc').onclick=()=>saveResume(j,h,'doc')}
  if(!d.open)d.showModal()}
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+document.addEventListener('click',e=>{const b=e.target.closest('button,.job');if(!b)return;
  if('connect' in b.dataset){$('#connect').click()}else if(b.dataset.f){filter=b.dataset.f;render()}else if(b.dataset.col){col=b.dataset.col;board()}else if(b.dataset.t){tab=b.dataset.t;render()}else if(b.dataset.i)open_(+b.dataset.i);else if(b.dataset.copy!=null)navigator.clipboard.writeText(b.dataset.copy)});
+document.addEventListener('keydown',e=>{if((e.key=='Enter'||e.key==' ')&&e.target.matches('.job')){e.preventDefault();open_(+e.target.dataset.i)}});
+let dragged=null;
+const dropCol=e=>dragged!=null&&e.target.closest?.('.col');
+const clearDrag=()=>document.querySelectorAll('.over,.dragging').forEach(x=>x.classList.remove('over','dragging'));
+document.addEventListener('dragstart',e=>{const c=e.target.closest?.('.job');if(!c)return;dragged=+c.dataset.i;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',c.dataset.i);c.classList.add('dragging');$('#board')?.classList.add('dragging')});
+document.addEventListener('dragover',e=>{const c=dropCol(e);document.querySelectorAll('.col.over').forEach(x=>x!=c&&x.classList.remove('over'));if(c){e.preventDefault();c.classList.add('over')}});
+document.addEventListener('drop',e=>{const c=dropCol(e);if(!c)return;e.preventDefault();const j=data.jobs[dragged],s=c.dataset.status;dragged=null;clearDrag();if(j&&(j['My status']||'To review')!=s)setStatus(j,s)});
+document.addEventListener('dragend',()=>{dragged=null;clearDrag()});
 $('#csv').onchange=async e=>{let got=0;for(const f of e.target.files){const r=parseCSV(await f.text());if(!r.length)continue;
  const k='Apply link' in r[0]?'jobs':'LinkedIn connection note' in r[0]?'outreach':'Skill' in r[0]?'skills':null;if(k){data[k]=r;got++}}
  e.target.value='';if(got)save();else say('No Jobs, Outreach or Skills columns found in those files.')};
