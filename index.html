@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.github.com">
+<title>Job Search</title>
+<style>
+:root{--bg:#f4f5f9;--card:#fff;--ink:#171a2b;--mut:#646a80;--line:#e3e5ee;--acc:#4f46e5;--ok:#087f5b;--warn:#a15c00}
+@media(prefers-color-scheme:dark){:root{--bg:#0f111a;--card:#191c29;--ink:#eceefa;--mut:#9aa0ba;--line:#2b2f42;--acc:#8b84ff;--ok:#4fd1a5;--warn:#f0b35a}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 20px;background:var(--card);border-bottom:1px solid var(--line)}
+h1{font-size:18px;margin:0 auto 0 0}
+button,input,select,.file{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+main{padding:20px}a{color:var(--acc)}.mut{color:var(--mut)}
+.stats,.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));margin-bottom:18px}
+.grid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.stats b{display:block;font-size:26px}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(260px,1fr);gap:12px;overflow-x:auto}
+.col h2{font-size:13px;text-transform:uppercase;color:var(--mut)}
+.job{margin-bottom:10px;cursor:pointer;width:100%;text-align:left}
+.pct{float:right;font-weight:700;color:var(--ok);margin-left:8px}.pct.Good{color:var(--warn)}.pct.Low{color:var(--mut)}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:min(640px,94vw);max-height:88vh}
+pre{white-space:pre-wrap;font:inherit;background:var(--bg);padding:10px;border-radius:8px}
+#msg{padding:0 20px;color:var(--warn)}
+</style>
+</head>
+<body>
+<header>
+<h1>Job Search</h1>
+<nav id="tabs"></nav>
+<label class="file">Import CSV<input id="csv" type="file" accept=".csv" multiple hidden></label>
+<button id="connect">Connect GitHub</button>
+</header>
+<p id="msg"></p>
+<main id="main"></main>
+<dialog id="dlg"></dialog>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const link=(u,t)=>/^https?:\/\//i.test(u||'')?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${t}</a>`:'';
+const STATUS=['To review','To apply','Applied','Interview','Offer','Closed'];
+const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+let data={jobs:[{'S.No':1,Company:'Example Co',Position:'Senior Product Designer',Location:'Hyderabad','Match %':'82%','Match level':'Strong','My status':'To apply','JD summary':'Sample card. Connect GitHub or import your CSV files to see your own jobs.'}],outreach:[],skills:[]};
+let tab='Board',cfg=JSON.parse(localStorage.getItem('jobcfg')||sessionStorage.getItem('jobcfg')||'null'),sha=null,query='';
+
+function parseCSV(t){const rows=[[]];let v='',q=false;t=t.replace(/^\uFEFF/,'');
+ for(let i=0;i<t.length;i++){const c=t[i];
+  if(q){if(c=='"'){if(t[i+1]=='"'){v+='"';i++}else q=false}else v+=c}
+  else if(c=='"')q=true;else if(c==','){rows.at(-1).push(v);v=''}
+  else if(c=='\n'){rows.at(-1).push(v);v='';rows.push([])}else if(c!='\r')v+=c}
+ rows.at(-1).push(v);const[h,...r]=rows;
+ return r.filter(x=>x.some(Boolean)).map(x=>Object.fromEntries(h.map((k,i)=>[k,x[i]??''])))}
+
+async function gh(method,body){
+ const r=await fetch(`https://api.github.com/repos/${cfg.repo}/contents/data/data.json`,{method,cache:'no-store',
+  headers:{Authorization:`Bearer ${cfg.token}`,Accept:'application/vnd.github+json'},body:body&&JSON.stringify(body)});
+ if(!r.ok)throw Error(r.status==409?'The data changed on GitHub. Reload the page and repeat your change.':`GitHub returned ${r.status}. Check the repository name and token.`);
+ return r.json()}
+const b64=s=>btoa(Array.from(new TextEncoder().encode(s),c=>String.fromCharCode(c)).join(''));
+const unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,'')),c=>c.charCodeAt(0)));
+async function load(){try{const f=await gh('GET');data=JSON.parse(unb64(f.content));sha=f.sha;say('')}catch(e){say(e.message)}render()}
+let queue=Promise.resolve();
+function save(){render();if(!cfg||!sha)return say('Not saved: connect GitHub to keep changes.');
+ queue=queue.then(async()=>{try{const r=await gh('PUT',{message:'Update from website',content:b64(JSON.stringify(data,null,1)),sha});sha=r.content.sha;say('')}catch(e){say(e.message)}})}
+const say=t=>$('#msg').textContent=t;
+
+const card=(j,i)=>`<button class="card job" data-i="${i}"><span class="pct ${esc(j['Match level'])}">${esc(j['Match %'])}</span><b>${esc(j.Company)}</b><br>${esc(j.Position)}<br><span class="mut">${esc(j.Location)}</span></button>`;
+const due=j=>j['Next follow-up']&&new Date(j['Next follow-up'])<=new Date(today());
+function render(){
+ $('#tabs').innerHTML=['Board','Follow-ups','Outreach','Skills'].map(t=>`<button class="${t==tab?'on':''}" data-t="${t}">${t}</button>`).join(' ');
+ const J=data.jobs,n=f=>J.filter(f).length;let h='';
+ if(tab=='Board'){
+  h=`<div class="stats">${[['Jobs',J.length],['Strong matches',n(j=>j['Match level']=='Strong')],['Applied',n(j=>j['Applied on'])],['Follow-ups due',n(due)]].map(([k,v])=>`<div class="card"><b>${v}</b>${k}</div>`).join('')}</div>
+  <p><input id="q" placeholder="Search company, role or place" value="${esc(query)}"></p><div class="board" id="board"></div>`;
+ }else if(tab=='Follow-ups'){h=`<div class="grid">${J.map((j,i)=>due(j)?card(j,i):'').join('')||'<p>No follow-ups due today.</p>'}</div>`}
+ else if(tab=='Outreach'){h=`<div class="grid">${data.outreach.map(o=>`<div class="card"><b>${esc(o.Company)}</b><br>${esc(o.Position)}<br>${link(o['Find them on LinkedIn'],'Find the contact')}${['LinkedIn connection note','Email or longer message','Follow-up after 7 days'].map(k=>`<p class="mut">${k} <button data-copy="${esc(o[k])}">Copy</button></p><pre>${esc(o[k])}</pre>`).join('')}</div>`).join('')||'<p>Import Outreach.csv to see your messages.</p>'}</div>`}
+ else{h=`<div class="grid">${data.skills.map(s=>`<div class="card"><b>${esc(s.Skill)}</b><p>${esc(s['Why it matters'])}</p><p class="mut">${esc(s['First step'])}</p>${link(s['Free resource'],'Free resource')}</div>`).join('')||'<p>Import Skills.csv to see skills to learn.</p>'}</div>`}
+ $('#main').innerHTML=h;if(tab=='Board'){board();$('#q').oninput=e=>{query=e.target.value;board()}}}
+function board(){const m=j=>`${j.Company} ${j.Position} ${j.Location}`.toLowerCase().includes(query.toLowerCase());
+ $('#board').innerHTML=STATUS.map(s=>{const l=data.jobs.map((j,i)=>[j,i]).filter(([j])=>(j['My status']||'To review')==s&&m(j)).sort((a,b)=>parseInt(b[0]['Match %'])-parseInt(a[0]['Match %']));
+  return`<section class="col"><h2>${s} (${l.length})</h2>${l.map(([j,i])=>card(j,i)).join('')}</section>`}).join('')}
+function open_(i){const j=data.jobs[i],d=$('#dlg');
+ d.innerHTML=`<h2>${esc(j.Position)}</h2><p>${esc(j.Company)} · ${esc(j.Location)} · ${esc(j['Match %'])}</p><p>${link(j['Apply link'],'Open job page')} ${link(j['Tailored resume (PDF)'],'· Tailored resume')}</p>
+ ${['JD summary','Points to learn','Experience asked','Posted on','Pay shown','Notes','Applied on','Next follow-up'].map(k=>j[k]?`<p><b>${k}:</b> ${esc(j[k])}</p>`:'').join('')}
+ <label>Status <select id="st">${STATUS.map(s=>`<option ${s==(j['My status']||'To review')?'selected':''}>${s}</option>`).join('')}</select></label> <button id="x">Close</button>`;
+ $('#st').onchange=e=>{j['My status']=e.target.value;if(e.target.value=='Applied'&&!j['Applied on']){j['Applied on']=today();const f=new Date(today());f.setDate(f.getDate()+7);j['Next follow-up']=f.toISOString().slice(0,10)}
+  if(['Interview','Offer','Closed'].includes(e.target.value))j['Next follow-up']='';save()};
+ $('#x').onclick=()=>d.close();d.showModal()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.t){tab=b.dataset.t;render()}else if(b.dataset.i)open_(+b.dataset.i);else if(b.dataset.copy!=null)navigator.clipboard.writeText(b.dataset.copy)});
+$('#csv').onchange=async e=>{let got=0;for(const f of e.target.files){const r=parseCSV(await f.text());if(!r.length)continue;
+ const k='Apply link' in r[0]?'jobs':'LinkedIn connection note' in r[0]?'outreach':'Skill' in r[0]?'skills':null;if(k){data[k]=r;got++}}
+ e.target.value='';if(got)save();else say('No Jobs, Outreach or Skills columns found in those files.')};
+$('#connect').onclick=()=>{const d=$('#dlg');
+ d.innerHTML=`<h2>Connect your private data repository</h2><p><input id="r" placeholder="username/job-data" size="34" value="${esc(cfg?.repo)}"></p><p><input id="t" type="password" placeholder="Fine-grained token" size="34"></p><p><label><input type="checkbox" id="k"> Remember on this device</label></p><button id="go" class="on">Connect</button> <button id="out">Forget token</button> <button id="x">Cancel</button>`;
+ $('#go').onclick=()=>{cfg={repo:$('#r').value.trim(),token:$('#t').value.trim()};localStorage.removeItem('jobcfg');($('#k').checked?localStorage:sessionStorage).setItem('jobcfg',JSON.stringify(cfg));d.close();load()};
+ $('#out').onclick=()=>{localStorage.removeItem('jobcfg');sessionStorage.removeItem('jobcfg');location.reload()};
+ $('#x').onclick=()=>d.close();d.showModal()};
+render();if(cfg)load();
+</script>
+</body>
+</html>
