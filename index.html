@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.github.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.github.com; img-src https://www.google.com https://*.gstatic.com">
 <title>Job Search</title>
 <style>
 :root{--bg:#f4f5f9;--card:#fff;--ink:#171a2b;--mut:#646a80;--line:#e3e5ee;--acc:#4f46e5;--ok:#087f5b;--warn:#a15c00}
@@ -56,11 +56,27 @@ ul.ticks{list-style:none;padding:0;margin:0}ul.ticks li{padding-left:24px;positi
 .pills{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px}.pills button{white-space:nowrap;border-radius:99px}
 .sheet details{background:var(--card);border-radius:12px;padding:12px 14px}.sheet summary{display:flex;gap:10px;list-style:none}.sheet summary::after{content:"+";margin-left:auto;color:var(--acc);font-size:18px;line-height:1}.sheet details[open] summary::after{content:"–"}
 .num{color:var(--acc);flex:none}.ans{margin:10px 0;line-height:1.7;white-space:pre-wrap}.sheet textarea{min-height:150px}
+.av{position:relative;overflow:hidden}.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;padding:4px}
 @media(max-width:700px){dialog.sheet{width:100vw;height:100%}.sheet .dh{padding:12px 12px 0}.sheet .db{padding:12px}.ring{display:none}.sheet .dh button{margin-left:auto}header{padding:10px}h1{width:100%}#tabs{width:100%;display:flex;gap:6px;overflow-x:auto}main{padding:12px}
 .stats{grid-template-columns:1fr 1fr}.stats b{font-size:20px}.grid{grid-template-columns:1fr}#q{width:100%}
 .pick{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}.pick button{white-space:nowrap}
 .board{display:block}.col{display:none}.col.sel{display:block}.col h2{display:none}
 dialog{width:100vw;max-width:100vw;height:100%;max-height:100%;margin:0;border-radius:0}button,select,.file{min-height:40px}}
+body>header{background:linear-gradient(120deg,#312e81,#4f46e5 60%,#7c3aed);color:#fff;border:0;padding:14px 24px;position:sticky;top:0;z-index:5;box-shadow:0 4px 18px #312e8140}
+body>header h1{font-size:20px}body>header h1::before{content:"💼 "}
+body>header button,body>header .file{background:#fff1;border-color:#fff3;color:#fff;border-radius:99px}body>header button.on{background:#fff;color:#3730a3;font-weight:700}
+.stats{grid-template-columns:repeat(4,1fr)}.stats .card{display:flex;gap:14px;align-items:center;border-radius:16px;box-shadow:0 2px 10px #0000000d}
+.stats i{font-style:normal;font-size:22px;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 16%,transparent)}.stats b{line-height:1.1;color:var(--c)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}.bar #q{flex:1 1 260px;max-width:420px;border-radius:99px;padding:9px 16px;cursor:text}
+.bar button,.bar select{border-radius:99px}.bar select{margin-left:auto}
+.board{grid-auto-columns:minmax(270px,1fr);align-items:start}
+.col{background:color-mix(in srgb,var(--c) 7%,var(--bg));border-radius:16px;padding:10px;border-top:4px solid var(--c)}
+.col h2{display:flex;justify-content:space-between;margin:2px 4px 10px;color:var(--ink);letter-spacing:.05em}.col h2 span{background:var(--c);color:#fff;border-radius:99px;padding:0 9px}
+.empty{border:1px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--mut);font-size:13px}
+.job{border-radius:14px;padding:12px;box-shadow:0 1px 4px #0000000f}.job .top{display:flex;gap:10px;align-items:flex-start}.job .top .av{float:none;margin:0}.job .top div{flex:1;min-width:0}
+.job .pct{float:none;margin:0;background:color-mix(in srgb,currentColor 13%,transparent);border-radius:99px;padding:1px 9px;font-size:12px}
+.job .role{display:block;font-weight:600;margin-top:8px}.job .meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.job .meta span{background:var(--bg);border-radius:6px;padding:2px 7px}
+@media(max-width:700px){body>header{position:static;padding:10px}.stats{grid-template-columns:1fr 1fr}.stats i{display:none}.bar select{margin-left:0}.col{padding:8px}}
 @media print{@page{margin:14mm}body{background:#fff}body>*{display:none!important}#print{display:block!important}.cv{border:0;padding:0;font-size:9.5pt}}
 </style>
 </head>
@@ -82,7 +98,8 @@ const link=(u,t)=>/^https?:\/\//i.test(u||'')?`<a href="${esc(u)}" target="_blan
 const STATUS=['To review','To apply','Applied','Interview','Offer','Closed'];
 const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
 let data={jobs:[{'S.No':1,Company:'Example Co',Position:'Senior Product Designer',Location:'Hyderabad','Match %':'82%','Match level':'Strong','My status':'To apply','JD summary':'Sample card. Connect GitHub or import your CSV files to see your own jobs.'}],outreach:[],skills:[]};
-let qa=null,mod='All',unlocked=false,resume=null,col='To review',tab='Board',cfg=JSON.parse(localStorage.getItem('jobcfg')||sessionStorage.getItem('jobcfg')||'null'),sha=null,query='';
+const FILTERS={All:()=>true,Strong:j=>j['Match level']=='Strong',Hyderabad:j=>/hyderabad/i.test(j.Location),Remote:j=>/remote/i.test(j.Location)},COLORS=['#d97706','#4f46e5','#0284c7','#7c3aed','#059669','#6b7280'];
+let filter='All',order='Best match',qa=null,mod='All',unlocked=false,resume=null,col='To review',tab='Board',cfg=JSON.parse(localStorage.getItem('jobcfg')||sessionStorage.getItem('jobcfg')||'null'),sha=null,query='';
 
 function parseCSV(t){const rows=[[]];let v='',q=false;t=t.replace(/^\uFEFF/,'');
  for(let i=0;i<t.length;i++){const c=t[i];
@@ -109,38 +126,25 @@ function save(){render();if(!cfg||!sha)return say('Not saved: connect GitHub to 
 const say=t=>$('#msg').textContent=t;
 
 const day=s=>{const d=new Date(s);return !s?'not shown':isNaN(d)?s:d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
-const avatar=j=>{const n=String(j.Company||'?');return`<span class="av" style="--h:${[...n].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,0)}">${esc(n[0].toUpperCase())}</span>`};
-const card=(j,i)=>`<button class="card job ${esc(j['Match level'])}" data-i="${i}"><span class="pct ${esc(j['Match level'])}">${esc(j['Match %'])}</span>${avatar(j)}<b>${esc(j.Company)}</b><br>${esc(j.Position)}<br><span class="mut">${esc(j.Location)}</span><span class="meta">Posted: ${esc(day(j['Posted on']))}<br>Pay: ${esc(j['Pay shown']||'not shown')}<br>Source: ${esc(j.Source||'not shown')}</span></button>`;
-
-const TERMS=['design system','component','accessib','a/b','usab','research','wirefram','prototyp','user flow','information architecture','visual','enterprise','workflow','account','admin','operations','mobile','web','learning','ai\\b','agile','cross-functional','engineer','product manag','documentation','internal tool','retention','engagement','responsive','saas','platform'].map(t=>new RegExp('\\b'+t,'i'));
-function tailor(j){
- const jd=['Position','JD summary','Points to learn','Keywords'].map(k=>j[k]||'').join(' '),want=TERMS.filter(r=>r.test(jd));
- const score=t=>want.filter(r=>r.test(t)).length,rank=(l,f=x=>x)=>[...l].sort((a,b)=>score(f(b))-score(f(a)));
- const R=resume,two=s=>{const[a,...b]=s.split(' | ');return`<p><b>${esc(a)}</b> | ${esc(b.join(' | '))}</p>`},ex=rank(Object.values(R.expertise));
- return`<div class="cv"><h1>${esc(R.name)}</h1><p class="hl">${esc(R.title+' | '+ex.slice(0,2).join(' | '))}</p>${R.contact.map(c=>`<p class="c">${esc(c)}</p>`).join('')}
- <h3>PROFESSIONAL SUMMARY</h3><p>${esc([R.summary,...rank(R.highlights).slice(0,2)].join(' '))}</p><h3>CORE EXPERTISE</h3><p>${ex.map(esc).join(' • ')}</p>
- <h3>PROFESSIONAL EXPERIENCE</h3>${R.jobs.map(x=>`<p><b>${esc(x.head)} (${esc(x.dates)})</b></p>${x.sub?`<p><i>${esc(x.sub)}</i></p>`:''}<ul>${rank(Object.values(x.bullets)).map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`).join('')}
- <h3>TOOLS</h3><p>${esc(R.tools)}</p><h3>EDUCATION</h3>${R.education.map(two).join('')}<h3>CERTIFICATIONS</h3>${rank(Object.values(R.certs)).map(two).join('')}
- <h3>RECOGNITION</h3><p>${esc(R.recognition)}</p><h3>SELECTED PROJECTS</h3>${rank(Object.values(R.projects)).map(two).join('')}</div>`}
-function saveResume(j,html,kind){const name=`${resume.name} ${j.Company} ${j.Position}`.replace(/[^a-z0-9]+/gi,'_');
- if(kind=='pdf'){$('#print').innerHTML=html;const old=document.title;document.title=name;$('#dlg').close();window.print();document.title=old;return}
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff<html><head><meta charset="utf-8"><style>body{font-family:Arial;font-size:9.5pt}h1,h3,p{margin:0 0 3pt}h1,.hl,.c{text-align:center}h3{color:#1f5a93;margin-top:8pt}</style></head><body>'+html+'</body></html>'],{type:'application/msword'}));
- a.download=name+'.doc';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+const avatar=j=>{const n=String(j.Company||'?');const logo=/^https:\/\/www\.google\.com\/s2\//.test(j.Logo||'')?`<img src="${esc(j.Logo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:'';
+ return`<span class="av" style="--h:${[...n].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,0)}">${esc(n[0].toUpperCase())}${logo}</span>`};
+const card=(j,i)=>{const pay=j['Pay shown'];return`<button class="card job ${esc(j['Match level'])}" data-i="${i}"><span class="top">${avatar(j)}<div><b>${esc(j.Company)}</b><br><span class="mut">${esc(j.Location)}</span></div><span class="pct ${esc(j['Match level'])}">${esc(j['Match %'])}</span></span><span class="role">${esc(j.Position)}</span><span class="meta"><span>📅 ${esc(day(j['Posted on']))}</span>${pay&&!/^not shown/i.test(pay)?`<span>💰 ${esc(pay)}</span>`:'<span>💰 Pay not shown</span>'}${j.Source?`<span>🔎 ${esc(j.Source.replace(/ \(.*\)/,''))}</span>`:''}</span></button>`};
 const due=j=>j['Next follow-up']&&new Date(j['Next follow-up'])<=new Date(today());
 function render(){
  $('#tabs').innerHTML=['Board','Follow-ups','Outreach','Skills'].map(t=>`<button class="${t==tab?'on':''}" data-t="${t}">${t}</button>`).join(' ');
  const J=data.jobs,n=f=>J.filter(f).length;let h='';
  if(tab=='Board'){
-  h=`<div class="stats">${[['Jobs',J.length],['Strong matches',n(j=>j['Match level']=='Strong')],['Applied',n(j=>j['Applied on'])],['Follow-ups due',n(due)]].map(([k,v])=>`<div class="card"><b>${v}</b>${k}</div>`).join('')}</div>
-  <p><input id="q" placeholder="Search company, role or place" value="${esc(query)}"></p><div class="pick" id="pick"></div><div class="board" id="board"></div>`;
+  h=`<div class="stats">${[['📋','Jobs',J.length,'#4f46e5'],['⭐','Strong matches',n(j=>j['Match level']=='Strong'),'#059669'],['📨','Applied',n(j=>j['Applied on']),'#0284c7'],['⏰','Follow-ups due',n(due),'#d97706']].map(([i,k,v,c])=>`<div class="card" style="--c:${c}"><i>${i}</i><div><b>${v}</b>${k}</div></div>`).join('')}</div>
+  <div class="bar"><input id="q" type="search" placeholder="Search company, role or place" value="${esc(query)}">${Object.keys(FILTERS).map(f=>`<button data-f="${f}" class="${f==filter?'on':''}">${f}</button>`).join('')}<select id="sort">${['Best match','Newest'].map(o=>`<option ${o==order?'selected':''}>${o}</option>`).join('')}</select></div><div class="pick" id="pick"></div><div class="board" id="board"></div>`;
  }else if(tab=='Follow-ups'){h=`<div class="grid">${J.map((j,i)=>due(j)?card(j,i):'').join('')||'<p>No follow-ups due today.</p>'}</div>`}
  else if(tab=='Outreach'){h=`<div class="grid">${data.outreach.map(o=>`<div class="card"><b>${esc(o.Company)}</b><br>${esc(o.Position)}<br>${link(o['Find them on LinkedIn'],'Find the contact')}${['LinkedIn connection note','Email or longer message','Follow-up after 7 days'].map(k=>`<p class="mut">${k} <button data-copy="${esc(o[k])}">Copy</button></p><pre>${esc(o[k])}</pre>`).join('')}</div>`).join('')||'<p>Import Outreach.csv to see your messages.</p>'}</div>`}
  else{h=`<div class="grid">${data.skills.map(s=>`<div class="card"><b>${esc(s.Skill)}</b><p>${esc(s['Why it matters'])}</p><p class="mut">${esc(s['First step'])}</p>${link(s['Free resource'],'Free resource')}</div>`).join('')||'<p>Import Skills.csv to see skills to learn.</p>'}</div>`}
- $('#main').innerHTML=h;if(tab=='Board'){board();$('#q').oninput=e=>{query=e.target.value;board()}}}
+ $('#main').innerHTML=h;if(tab=='Board'){board();$('#q').oninput=e=>{query=e.target.value;board()};$('#sort').onchange=e=>{order=e.target.value;board()}}}
 function board(){$('#pick').innerHTML=STATUS.map(s=>`<button class="${s==col?'on':''}" data-col="${s}">${s} (${data.jobs.filter(j=>(j['My status']||'To review')==s).length})</button>`).join('');
- const m=j=>`${j.Company} ${j.Position} ${j.Location}`.toLowerCase().includes(query.toLowerCase());
- $('#board').innerHTML=STATUS.map(s=>{const l=data.jobs.map((j,i)=>[j,i]).filter(([j])=>(j['My status']||'To review')==s&&m(j)).sort((a,b)=>parseInt(b[0]['Match %'])-parseInt(a[0]['Match %']));
-  return`<section class="col ${s==col?'sel':''}"><h2>${s} (${l.length})</h2>${l.map(([j,i])=>card(j,i)).join('')}</section>`}).join('')}
+ const m=j=>FILTERS[filter](j)&&`${j.Company} ${j.Position} ${j.Location}`.toLowerCase().includes(query.toLowerCase());
+ const by=order=='Newest'?j=>Date.parse(j['Posted on'])||0:j=>parseInt(j['Match %'])||0;
+ $('#board').innerHTML=STATUS.map((s,k)=>{const l=data.jobs.map((j,i)=>[j,i]).filter(([j])=>(j['My status']||'To review')==s&&m(j)).sort((x,y)=>by(y[0])-by(x[0]));
+  return`<section class="col ${s==col?'sel':''}" style="--c:${COLORS[k]}"><h2>${s}<span>${l.length}</span></h2>${l.map(([j,i])=>card(j,i)).join('')||'<div class="empty">Nothing here yet</div>'}</section>`}).join('')}
 const H_DO=/responsib|what you.?ll (do|be doing)|your role|the role|key duties|in this role/i,H_WANT=/requirement|qualification|what you.?(ll )?(bring|need)|looking for|skills|who you are|must.have|expect/i,H_END=/about|benefit|perks|why |equal|what we offer|compensation|how to apply/i;
 function sections(t){const out={do:[],want:[]};let cur=null;
  for(let l of t.split('\n')){l=l.trim().replace(/^(?:[•\-*·\s]+|\d+[.)]\s+)+/,'');if(!l)continue;
@@ -164,13 +168,15 @@ function open_(i,view='Overview'){const j=data.jobs[i],d=$('#dlg'),st=j['My stat
  <div class="tabs">${['Overview','Role','Q&A','Resume'].map(v=>`<button data-v="${v}" class="${v==view?'sel':''}">${v=='Role'?'Role & expectations':v=='Q&A'?'Interview Q&A':v}</button>`).join('')}</div></div>`;
  let b='';
  if(view=='Overview')b=(j['JD summary']?box('About the job',esc(j['JD summary'])):'')+(j['Points to learn']?box('Points to learn',j['Points to learn'].split(';').map(x=>`<span class="tag">${esc(x.trim())}</span>`).join('')):'')+['Notes','Applied on','Next follow-up'].map(k=>j[k]?box(k,esc(j[k])):'').join('');
- if(view=='Role')b=box('Roles and responsibilities',items(j.Responsibilities).length?ticks(items(j.Responsibilities)):'<span class="mut">Not captured yet. Paste the job description below.</span>')+box('What they expect from you',items(j.Expectations).length?ticks(items(j.Expectations)):`<span class="mut">${j['Experience asked']?'Experience asked: '+esc(j['Experience asked']):'Not captured yet.'}</span>`)+`<details><summary>Paste the job description</summary><p class="mut">Copy it from the job page. This fills both lists.</p><textarea id="jd"></textarea><p><button id="use" class="on">Save</button></p></details>`;
+ if(view=='Role')b=box('Roles and responsibilities',items(j.Responsibilities).length?ticks(items(j.Responsibilities)):'<span class="mut">Not captured yet. The daily run tries to read it from the job page. If it stays empty, paste it below.</span>')+box('What they expect from you',items(j.Expectations).length?ticks(items(j.Expectations)):`<span class="mut">${j['Experience asked']?'Experience asked: '+esc(j['Experience asked']):'Not captured yet.'}</span>`)+`<details><summary>Paste the job description</summary><p class="mut">Copy it from the job page. This fills both lists.</p><textarea id="jd"></textarea><p><button id="use" class="on">Save</button></p></details>`;
  if(view=='Q&A'){const all=questions(j),mods=['All',...new Set(all.map(x=>x.m))];if(!mods.includes(mod))mod='All';
-  b=qa?`<div class="pills">${mods.map(m=>`<button data-m="${esc(m)}" class="${m==mod?'on':''}">${esc(m)}</button>`).join('')}</div>`+all.map((x,n)=>{const mine=j.Answers?.[x.q];return mod!='All'&&x.m!=mod?'':`<details><summary><span class="num">Q${n+1}</span>${esc(x.q)}</summary><div class="ans">${esc(mine||x.a)}</div><button data-copy="${esc(mine||x.a)}">Copy</button> <button data-edit="${n}">Edit answer</button></details>`}).join(''):box('No answers loaded','Upload <b>qa.json</b> to the data folder of your private repository, then reload.')}
+  b=qa?`<input id="find" type="search" placeholder="Search questions and answers" style="width:100%;margin-bottom:10px"><p id="none" class="mut" hidden>No questions match.</p><div class="pills">${mods.map(m=>`<button data-m="${esc(m)}" class="${m==mod?'on':''}">${esc(m)}</button>`).join('')}</div>`+all.map((x,n)=>{const mine=j.Answers?.[x.q];return mod!='All'&&x.m!=mod?'':`<details><summary><span class="num">Q${n+1}</span>${esc(x.q)}</summary><div class="ans">${esc(mine||x.a)}</div><button data-copy="${esc(mine||x.a)}">Copy</button> <button data-edit="${n}">Edit answer</button></details>`}).join(''):box('No answers loaded','Upload <b>qa.json</b> to the data folder of your private repository, then reload.')}
  if(view=='Resume')b=!resume?box('Resume','Connect GitHub and add data/resume.json to your private repository to see it.'):!unlocked?box('Enter your PIN to view or download the resume',`<div class="row"><input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="6-digit PIN"><button id="unlock" class="on">Unlock</button></div><span id="bad" class="mut"></span>`):box('Resume for this job',`<div class="row"><button id="see">Preview resume</button><button id="pdf" class="on">Download PDF</button><button id="doc">Download Word</button></div><span class="mut">Reordered for this job from your own resume. Check it before you send it.</span> ${link(j['Tailored resume (PDF)'],'Open the resume saved in your sheet')}`)+`<div id="cv" hidden>${tailor(j)}</div>`;
  d.className='sheet';
  d.innerHTML=head+`<div class="db">${b}</div><div class="foot"><label>Status <select id="st">${STATUS.map(s=>`<option ${s==st?'selected':''}>${s}</option>`).join('')}</select></label>${/^https?:/i.test(j['Apply link'])?`<a class="btn" href="${esc(j['Apply link'])}" target="_blank" rel="noopener noreferrer">Open job page ↗</a>`:''}</div>`;
  d.querySelectorAll('[data-v]').forEach(t=>t.onclick=()=>open_(i,t.dataset.v));
+ if($('#find'))$('#find').oninput=e=>{const words=e.target.value.toLowerCase().split(/\s+/).filter(Boolean);let shown=0;
+  d.querySelectorAll('.db details').forEach(x=>{x.hidden=!words.every(w=>x.textContent.toLowerCase().includes(w));if(!x.hidden)shown++});$('#none').hidden=shown>0};
  d.querySelectorAll('[data-m]').forEach(t=>t.onclick=()=>{mod=t.dataset.m;open_(i,view)});
  d.querySelectorAll('[data-edit]').forEach(t=>t.onclick=()=>{const x=questions(j)[t.dataset.edit],box=t.parentElement;
   box.querySelector('.ans').innerHTML=`<textarea>${esc(j.Answers?.[x.q]||x.a)}</textarea>`;t.textContent='Save answer';t.onclick=()=>{(j.Answers??={})[x.q]=box.querySelector('textarea').value;save();const s=d.querySelector('.db').scrollTop;open_(i,view);d.querySelector('.db').scrollTop=s}});
@@ -185,7 +191,7 @@ function open_(i,view='Overview'){const j=data.jobs[i],d=$('#dlg'),st=j['My stat
   $('#pdf').onclick=()=>saveResume(j,h,'pdf');$('#doc').onclick=()=>saveResume(j,h,'doc')}
  if(!d.open)d.showModal()}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.col){col=b.dataset.col;board()}else if(b.dataset.t){tab=b.dataset.t;render()}else if(b.dataset.i)open_(+b.dataset.i);else if(b.dataset.copy!=null)navigator.clipboard.writeText(b.dataset.copy)});
+ if(b.dataset.f){filter=b.dataset.f;render()}else if(b.dataset.col){col=b.dataset.col;board()}else if(b.dataset.t){tab=b.dataset.t;render()}else if(b.dataset.i)open_(+b.dataset.i);else if(b.dataset.copy!=null)navigator.clipboard.writeText(b.dataset.copy)});
 $('#csv').onchange=async e=>{let got=0;for(const f of e.target.files){const r=parseCSV(await f.text());if(!r.length)continue;
  const k='Apply link' in r[0]?'jobs':'LinkedIn connection note' in r[0]?'outreach':'Skill' in r[0]?'skills':null;if(k){data[k]=r;got++}}
  e.target.value='';if(got)save();else say('No Jobs, Outreach or Skills columns found in those files.')};
